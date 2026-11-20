@@ -49,12 +49,12 @@
 - **화면 이동 집계**: 기본값(켜짐)을 그대로 둔다
 
 ## 수용 기준
-- [ ] 토큰이 있으면 빌드 결과의 모든 HTML(`out/**/*.html`)에 비콘이 정확히 1번 있다(테스트 또는 빌드 검사)
-- [ ] 토큰이 비어 있으면 비콘이 없다(테스트)
-- [ ] 비콘 주소는 `https://static.cloudflareinsights.com/beacon.min.js` 하나다. 다른 외부 스크립트는 늘지 않는다
-- [ ] 안내 문구가 사용자가 정한 위치에 있고, 대가 표시(D-022)의 위치·순서를 바꾸지 않는다(기존 affiliate-notice 테스트 통과)
-- [ ] 위 "미확인" 항목의 확인 결과가 이 카드에 있다. 못 푼 것은 "미확인"으로 남긴다
-- [ ] `npm run check` 통과, `npm run build` 통과
+- [x] 토큰이 있으면 빌드 결과의 모든 HTML(`out/**/*.html`)에 비콘이 정확히 1번 있다(테스트 또는 빌드 검사)
+- [x] 토큰이 비어 있으면 비콘이 없다(테스트)
+- [x] 비콘 주소는 `https://static.cloudflareinsights.com/beacon.min.js` 하나다. 다른 외부 스크립트는 늘지 않는다
+- [x] 안내 문구가 사용자가 정한 위치에 있고, 대가 표시(D-022)의 위치·순서를 바꾸지 않는다(기존 affiliate-notice 테스트 통과)
+- [x] 위 "미확인" 항목의 확인 결과가 이 카드에 있다. 못 푼 것은 "미확인"으로 남긴다
+- [x] `npm run check` 통과, `npm run build` 통과
 - [ ] (사람 확인) 배포 후 대시보드에 방문이 잡힌다
 - [ ] (사람 확인) 시작 화면 Lighthouse를 휴대전화 모드로 다시 잰다. 히어로 사진 재측정과 함께 하고, 결과는 docs/deploy.md에 기록한다
 
@@ -73,3 +73,37 @@
 
 ## 참고
 - docs/plan/phase2.md 4장 M3 "사용 측정", docs/plan/m2.5-redesign.md(로컬 저장과 개인정보), docs/deploy.md, wrangler.jsonc, CLAUDE.md 핵심 규칙 3·6
+
+## 결과 (2026-11-20, token 받기 전 구현)
+- `src/components/site/WebAnalytics.tsx`
+  - 비콘: `<script type="module" defer src=…beacon.min.js data-cf-beacon='{"token":…}'>`
+  - 안내 한 줄: `<footer data-testid="analytics-notice">`
+  - 켜는 조건 `analyticsEnabled`: token이 있고 배포용 빌드일 때만
+- 루트 레이아웃: 화면 내용 뒤에 안내, `</body>` 앞에 비콘을 한 번씩 넣었다
+- token 상수 `WEB_ANALYTICS_TOKEN`은 `src/lib/shared/site.ts`에 있고 **지금은 비어 있다**. 그래서 배포해도 비콘과 안내는 아직 나오지 않는다. token을 받으면 이 값만 넣는다
+- 하단 고정 영역이 있는 화면에서는 안내가 가려지지 않게 아래 여백을 둔다(`body:has(...)`)
+  - 시작 화면 고정 버튼: 1024px 미만에서 6rem
+  - 결과 화면 구매 버튼: 1024px 미만에서 9rem
+  - 둘러보기 비교함: 모든 폭에서 10rem
+  - 각 화면의 기존 빈 공간은 그대로 둬서, 안내 위에 빈 공간이 조금 생긴다
+- Next.js 문서(`node_modules/next/dist/docs/01-app/02-guides/scripts.md`, `03-api-reference/02-components/script.md`)를 읽었다
+  - `next/script` 기본값(afterInteractive)은 HTML이 아니라 브라우저에서 끼워 넣는다
+  - Cloudflare 안내대로 HTML에 바로 들어가는 일반 `<script>`(모듈, 화면 그리기를 막지 않음)를 골랐다
+- 테스트 8개(`WebAnalytics.test.tsx`)
+  - 켜는 조건, 비콘 1개·주소·token, 꺼졌을 때 없음, 지금 기본값은 꺼짐
+  - 안내 문구에 쿠키 단정이 없음, 레이아웃에 각 1번
+  - 여백 규칙이 가리키는 data-testid가 실제 부품에 있음
+- 검사: `npm run check` 610개 통과
+- 임시 token 빌드로 확인한 뒤 되돌림. 값 `LOCAL-CHECK-ONLY`는 커밋하지 않았다
+  - `npm run build` 통과
+  - HTML 8개 모두 비콘 `<script>` 1개(`grep '<script[^>]*beacon.min.js'`). 같은 주소가 React 데이터에도 한 번 더 글자로 들어 있지만 스크립트 태그가 아니다
+- 로컬 화면 확인(정적 서버, 375px, 임시 token)
+  - 시작 화면: 안내 글자 아래 끝 716px < 고정 버튼 위 끝 735px
+  - 둘러보기(비교함 3개): 안내 글자 아래 끝 652px < 비교함 위 끝 674px
+  - 결과 화면은 같은 방식이라 열어 보지 않았다(여백 9rem > 기존 빈 공간 8rem)
+- 쿠키·저장소 확인(같은 로컬 화면)
+  - 비콘 스크립트와 전송(`cloudflareinsights.com/cdn-cgi/rum`)이 일어난 뒤 우리 사이트의 `document.cookie`는 빈 값, localStorage·sessionStorage에 비콘이 만든 키는 없다
+  - Cloudflare 쪽 도메인에 쿠키를 두는지는 응답 헤더를 볼 수 없어 **미확인**이다. 그래서 안내 문구에 "쿠키를 쓰지 않는다"는 넣지 않았다
+- 남은 일
+  - 사용자가 token을 알려 주면 상수에 넣고, 검사·빌드를 돌리고, 커밋한다
+  - 배포 후 대시보드 확인과 Lighthouse 재측정(사람 확인 2개)

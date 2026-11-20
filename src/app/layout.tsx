@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { OG_IMAGE, openGraphFor, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/shared/site";
 import { ToastHost } from "@/components/ui/Toast";
+import { AnalyticsNotice, WebAnalyticsBeacon } from "@/components/site/WebAnalytics";
 import "./globals.css";
 
 /**
@@ -30,8 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         {children}
+        {/* 방문 통계 안내 한 줄(T-030). token이 있는 배포용 빌드에서만 보인다 */}
+        <AnalyticsNotice />
         {/* 짧은 안내(판매처 이동 등, T-037) */}
         <ToastHost />
+        <WebAnalyticsBeacon />
       </body>
     </html>
   );
