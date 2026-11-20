@@ -16,10 +16,17 @@
   - 스니펫 형태: `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "..."}'>`
 - 개인정보: https://developers.cloudflare.com/web-analytics/about/ 에 "visitors' personal data"를 수집·이용하지 않는다는 문장이 있다
 
+- FAQ(https://developers.cloudflare.com/web-analytics/faq/, 2026-11-20 열람)
+  - 주소의 쿼리(`?` 뒤)는 기록하지 않는다("do not log query strings")
+  - 데이터는 지난 6개월까지 볼 수 있다
+  - 사용자 정의 이벤트는 아직 지원하지 않는다
+  - 계정당 사이트 10개가 기본 한도다
+- 우리 주소에는 답변이 없다: 답변은 sessionStorage에만 있고, 주소에 값이 붙는 곳은 `/shared?p=제품id`뿐이다(2026-11-20 코드 확인)
+
 ## 미확인(구현 중 확인하고 결과를 이 카드에 적는다)
-- 쿠키·기기 저장소를 쓰는지(위 페이지에는 쿠키 언급이 없음)
-- 주소의 `?` 뒤(쿼리)까지 기록하는지. 기록해도 우리 주소에는 답변이 없다: 답변은 sessionStorage에만 있고, 주소에 값이 붙는 곳은 `/shared?p=제품id`뿐이다(2026-11-20 코드 확인)
-- 무료 한도, 데이터 보관 기간
+- 쿠키·기기 저장소를 쓰는지
+  - FAQ와 Cloudflare 쿠키 목록 페이지(fundamentals/reference/policies-compliances/cloudflare-cookies)에 Web Analytics 관련 언급이 없다
+  - 비콘을 실제로 띄운 뒤 브라우저의 쿠키·저장소를 직접 확인한다
 - 국내 법상 안내 의무와 문구 범위(법적 판단은 하지 않는다. 전문가 확인 필요, m2.5-redesign.md의 로컬 저장 안내 문제와 함께)
 
 ## 사용자가 할 일
@@ -28,9 +35,7 @@
 3. 병합 후 push → 배포 후 사이트를 몇 번 열어 보고 대시보드에 방문이 잡히는지 확인한다
 
 ## 정할 것(구현 전에 사용자가 고른다)
-- **안내 위치**
-  - 권고: 모든 화면 아래에 한 줄
-  - 대안: 별도 안내 페이지와 링크
+- **안내 위치**: 모든 화면 아래에 한 줄(사용자 결정 2026-11-20)
   - 지금은 공통 아래쪽 영역이 없고, 결과·둘러보기·저장·공유받은 추천 화면에만 따로 있다
 - **문구 초안**: "방문 통계를 위해 Cloudflare Web Analytics를 사용합니다. 쿠키를 쓰지 않고, 개인을 알아볼 수 있는 정보는 모으지 않습니다."
   - 쿠키 부분은 위 미확인이 풀린 뒤에만 쓴다
