@@ -6,6 +6,7 @@ import { CERT_MAX_AGE_DAYS } from "@/lib/shared/limits";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClass } from "@/components/ui/Button";
 import { compareUrl } from "@/lib/shared/compare";
+import { sellerLabel } from "@/lib/shared/sellers";
 import { affiliateProgram, DISCLOSURE, PRICE_STALE_DAYS, SHAPE_LABEL, SURFACE_LABEL, won } from "./labels";
 import { FitBar, SpecScale } from "./parts";
 import { HelpButton } from "@/components/help/HelpButton";
@@ -82,10 +83,11 @@ export function PurchaseLink({ purchase, name }: { purchase: Paddle["purchase"];
         rel={affiliate ? "sponsored noopener" : "noopener noreferrer"}
         aria-describedby={affiliate ? disclosureId : undefined}
         onClick={() => showToast(TOAST_TEXT.purchase)}
-        className="inline-flex min-h-13 items-center justify-center rounded-control bg-accent px-4 text-center text-body font-bold text-on-accent outline-offset-2 transition-transform duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98]"
+        className={buttonClass({ variant: "text", size: "md", className: "justify-center self-center" })}
+        data-testid="seller-link"
       >
         {affiliate ? <span className="sr-only">광고 · </span> : null}
-        판매처에서 보기 ↗<span className="sr-only"> ({name}, 새 창)</span>
+        {sellerLabel(purchase.url)}에서 보기 ↗<span className="sr-only"> ({name}, 새 창)</span>
       </a>
     </div>
   );
@@ -93,6 +95,7 @@ export function PurchaseLink({ purchase, name }: { purchase: Paddle["purchase"];
 
 /**
  * 가격 비교 링크(T-019). 네이버 쇼핑 검색 결과로 보낸다. 제휴가 아니므로 대가 표시를 붙이지 않는다.
+ * 구매 묶음의 주 버튼이다(T-056: 판매처 한 곳보다 여러 판매처 가격을 먼저 보게 한다). 하단 고정 버튼도 이것을 쓴다.
  * 판매처 링크가 있을 때만 보여 준다(사러 갈 곳이 없는 제품에 비교만 두지 않는다).
  */
 export function CompareLink({ paddle, name }: { paddle: PaddleDisplay; name: string }) {
@@ -102,20 +105,21 @@ export function CompareLink({ paddle, name }: { paddle: PaddleDisplay; name: str
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => showToast(TOAST_TEXT.compare)}
-      className={buttonClass({ variant: "secondary", size: "md", fullWidth: true })}
+      className="inline-flex min-h-13 items-center justify-center rounded-control bg-accent px-4 text-center text-body font-bold text-on-accent outline-offset-2 transition-transform duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98]"
+      data-testid="compare-link"
     >
-      다른 곳 가격 비교 ↗<span className="sr-only"> (네이버 쇼핑에서 {name} 검색, 새 창)</span>
+      가격 비교하기 ↗<span className="sr-only"> (네이버 쇼핑에서 {name} 검색, 새 창)</span>
     </a>
   );
 }
 
-/** 구매 묶음: 판매처 링크(제휴면 대가 표시 포함) + 가격 비교. 접히는 영역 밖에 둔다(D-022) */
+/** 구매 묶음: 가격 비교(주 버튼) + 판매처 링크(보조, 제휴면 바로 위에 대가 표시). 접히는 영역 밖에 둔다(D-022, T-056) */
 export function BuyButtons({ paddle, name, anchorId }: { paddle: PaddleDisplay; name: string; anchorId?: string }) {
   if (!paddle.purchase) return null;
   return (
     <div id={anchorId} className="flex flex-col gap-2" data-testid="buy-buttons">
-      <PurchaseLink purchase={paddle.purchase} name={name} />
       <CompareLink paddle={paddle} name={name} />
+      <PurchaseLink purchase={paddle.purchase} name={name} />
     </div>
   );
 }
@@ -136,7 +140,7 @@ export function Price({ paddle, today }: { paddle: PaddleDisplay; today: string 
   return (
     <p className="text-body font-bold text-ink">
       {paddle.price_krw !== undefined ? `약 ${won(paddle.price_krw)}` : "가격 정보 없음"}
-      {paddle.price_checked_at ? <span className="ml-2 text-caption font-normal text-muted">{paddle.price_checked_at} 기준 · 판매처 가격과 다를 수 있음</span> : null}
+      {paddle.price_checked_at ? <span className="ml-2 text-caption font-normal text-muted">{paddle.price_checked_at} {sellerLabel(paddle.purchase?.url)} 기준 · 판매처마다 다를 수 있음</span> : null}
       {priceAge > PRICE_STALE_DAYS ? <span className="ml-2 text-caption font-normal text-caution">가격 변동 가능</span> : null}
     </p>
   );
