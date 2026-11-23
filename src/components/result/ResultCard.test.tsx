@@ -160,7 +160,7 @@ describe("구매 버튼과 가격 비교(T-019)", () => {
     const buy = within(top).getByRole("link", { name: /판매처에서 보기/ });
     expect(buy.getAttribute("href")).toMatch(/^https:\/\/shop\.example\.com\//);
     expect(buy.getAttribute("rel")).toBe("noopener noreferrer");
-    const compare = within(top).getByRole("link", { name: /다른 곳 가격 비교/ });
+    const compare = within(top).getByRole("link", { name: /가격 비교하기/ });
     expect(new URL(compare.getAttribute("href")!).hostname).toBe("search.shopping.naver.com");
     expect(compare.getAttribute("target")).toBe("_blank");
     expect(screen.queryByTestId("affiliate-disclosure")).toBeNull();
@@ -170,7 +170,43 @@ describe("구매 버튼과 가격 비교(T-019)", () => {
   it("구매 링크가 없는 제품에는 가격 비교 버튼도 두지 않는다", () => {
     saveAnswers({ ...lightLover, tournament: "no" });
     render(<Result paddles={PADDLES} />);
-    expect(screen.queryByRole("link", { name: /다른 곳 가격 비교/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /가격 비교하기/ })).toBeNull();
+  });
+
+  it("가격 비교가 주 버튼(첫 번째, 강조색)이고 판매처 링크는 그 아래 보조 링크다(T-056)", () => {
+    saveAnswers({ ...lightLover, tournament: "no" });
+    render(<Result paddles={PADDLES.map(shop)} />);
+    for (const group of screen.getAllByTestId("buy-buttons")) {
+      const links = within(group).getAllByRole("link", { hidden: true });
+      expect(links).toHaveLength(2);
+      expect(links[0]!.getAttribute("data-testid")).toBe("compare-link");
+      expect(links[0]!.className).toContain("bg-accent");
+      expect(links[1]!.getAttribute("data-testid")).toBe("seller-link");
+      expect(links[1]!.className).not.toContain("bg-accent");
+      // 보조 링크도 손가락 터치 높이(44px, min-h-11)를 지킨다
+      expect(links[1]!.className).toContain("min-h-11");
+    }
+  });
+
+  it("판매처 링크와 가격 줄에 판매처 이름이 나온다(T-056)", () => {
+    saveAnswers({ ...lightLover, tournament: "no" });
+    render(<Result paddles={PADDLES.map((x) => ({ ...x, purchase: { url: `https://pnpino.com/products/${x.id}`, is_affiliate: false } }))} />);
+    const top = screen.getByRole("article");
+    expect(within(top).getByRole("link", { name: /^피앤피노에서 보기/ })).toBeDefined();
+    expect(top.textContent).toMatch(/\d{4}-\d{2}-\d{2} 피앤피노 기준 · 판매처마다 다를 수 있음/);
+  });
+
+  it("제휴 판매처 링크면 대가 표시가 그 링크 바로 위에 붙는다(D-022, T-056 순서 바뀐 뒤에도)", () => {
+    saveAnswers({ ...lightLover, tournament: "no" });
+    render(<Result paddles={PADDLES.map((x) => ({ ...x, purchase: { url: `https://link.coupang.com/a/${x.id}`, is_affiliate: true, program: "coupang_partners" as const } }))} />);
+    const group = within(screen.getByRole("article")).getByTestId("buy-buttons");
+    const disclosure = within(group).getByTestId("affiliate-disclosure");
+    const seller = within(group).getByTestId("seller-link");
+    const compare = within(group).getByTestId("compare-link");
+    expect(disclosure.compareDocumentPosition(seller) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 표시와 링크 사이에 다른 링크가 끼지 않는다
+    expect(disclosure.compareDocumentPosition(compare) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(seller.getAttribute("aria-describedby")).toBe(disclosure.id);
   });
 });
 
@@ -197,22 +233,26 @@ describe("하단 고정 구매 버튼(T-019)", () => {
     const { act } = await import("@testing-library/react");
     act(() => report(false));
     const bar = screen.getByTestId("sticky-buy");
-    expect(within(bar).getByRole("link", { name: /판매처에서 보기/ })).toBeDefined();
+    // T-056: 고정 버튼은 1순위 제품의 가격 비교다
+    const link = within(bar).getByRole("link", { name: /가격 비교하기/ });
+    expect(new URL(link.getAttribute("href")!).hostname).toBe("search.shopping.naver.com");
+    expect(within(bar).queryByRole("link", { name: /판매처에서 보기/ })).toBeNull();
     act(() => report(true));
     expect(screen.queryByTestId("sticky-buy")).toBeNull();
   });
 
-  it("제휴 링크면 고정 버튼에도 링크 바로 위에 대가 표시가 함께 나온다", async () => {
+  it("판매처가 제휴 링크여도 고정 버튼은 가격 비교라 제휴 링크와 '광고'가 없다(T-056)", async () => {
     saveAnswers({ ...lightLover, tournament: "no" });
     render(<Result paddles={PADDLES.map((x) => ({ ...x, purchase: { url: `https://link.coupang.com/a/${x.id}`, is_affiliate: true, program: "coupang_partners" as const } }))} />);
     const { act } = await import("@testing-library/react");
     act(() => report(false));
     const bar = screen.getByTestId("sticky-buy");
-    const disclosure = within(bar).getByTestId("affiliate-disclosure");
-    const link = within(bar).getByRole("link", { name: /광고/ });
-    expect(disclosure.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // 바가 뜰 때 페이지 위 안내는 화면 밖이므로 바에도 "광고"가 보인다(T-033 A)
-    expect(within(bar).getByTestId("affiliate-badge").textContent).toBe("광고");
+    const links = within(bar).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(new URL(links[0]!.getAttribute("href")!).hostname).toBe("search.shopping.naver.com");
+    expect(links[0]!.getAttribute("rel")).not.toContain("sponsored");
+    expect(within(bar).queryByTestId("affiliate-badge")).toBeNull();
+    expect(within(bar).queryByTestId("affiliate-disclosure")).toBeNull();
   });
 
   it("제휴가 아니면 고정 버튼에 '광고'가 없다", async () => {

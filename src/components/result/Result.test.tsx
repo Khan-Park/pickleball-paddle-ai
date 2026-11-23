@@ -66,7 +66,8 @@ describe("결과 화면", () => {
     const [first, second] = screen.getAllByRole("article", { hidden: true });
     const all = first!.textContent! + second!.textContent!;
     expect(all).toContain("약 90,000원");
-    expect(all).toContain(`${today} 기준`);
+    // 구매 링크가 없는 가짜 제품이라 판매처 이름은 "판매처"로 나온다(T-056)
+    expect(all).toContain(`${today} 판매처 기준`);
     expect(all).toContain("USA Pickleball 승인 확인");
     expect(all).toContain("대회 승인 여부 미확인");
     expect(screen.getByText(/2개뿐이라 있는 만큼만/)).toBeDefined();
