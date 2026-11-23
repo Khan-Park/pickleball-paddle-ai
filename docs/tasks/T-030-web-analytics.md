@@ -107,3 +107,13 @@
 - 남은 일
   - 사용자가 token을 알려 주면 상수에 넣고, 검사·빌드를 돌리고, 커밋한다
   - 배포 후 대시보드 확인과 Lighthouse 재측정(사람 확인 2개)
+
+## token 반영 (2026-11-23)
+- 사용자가 Cloudflare에서 받은 스니펫을 전달함
+  - 스니펫 형태: `type='module'`, 주소 `https://static.cloudflareinsights.com/beacon.min.js`, `data-cf-beacon` 안의 token
+  - 우리 비콘과 같고, 다른 것은 `defer`뿐이다. 모듈 스크립트에는 효과가 없다
+- token을 `WEB_ANALYTICS_TOKEN`에 넣었다. 페이지에 공개되는 값이다
+- `npm run check` 610개 통과, `npm run build` 통과
+- 빌드 결과 HTML 8개 모두 이 token의 비콘 `<script>` 1개와 안내 한 줄 1개가 있다
+- 남은 사람 확인: 병합·push·배포 후 대시보드에 방문이 잡히는지, 시작 화면 Lighthouse 재측정
+
