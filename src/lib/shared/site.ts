@@ -5,6 +5,12 @@
  */
 export const SITE_URL = "https://pickleball-paddle-ai.paddlefit.workers.dev";
 
+/**
+ * Cloudflare Web Analytics 사이트 token(T-030). 페이지에 그대로 공개되는 값이라 비밀값이 아니다.
+ * 비어 있으면 비콘과 안내 문구를 넣지 않는다. 값은 Cloudflare 대시보드 Web Analytics의 스니펫에서 받는다
+ */
+export const WEB_ANALYTICS_TOKEN = "f9ec2d9a79a2415f83ac0e7135819b9a";
+
 /** 서비스 이름(D7, 사용자 확정 2026-11-16). 상표 여부는 확인하지 않았다 */
 export const SITE_NAME = "패들핏";
 
